@@ -2,196 +2,149 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>DINO-80 // CRT EDITION</title>
+<title>DINO-80</title>
 <style>
-  body {
-    background: #111;
-    color: #33ff33;
-    font-family: "Courier New", monospace;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    margin: 0;
-    text-shadow: 0 0 6px #33ff33;
-  }
-  /* Moldura de Monitor Tubo CRT */
-  .monitor {
-    position: relative;
-    padding: 18px;
-    background: #222;
-    border: 6px solid #444;
-    border-radius: 24px;
-    box-shadow: 0 0 40px rgba(51, 255, 51, 0.2), inset 0 0 20px #000;
-  }
-  canvas {
-    display: block;
-    background: #021202;
-    border: 2px solid #33ff33;
-    border-radius: 10px;
-    image-rendering: pixelated;
-  }
-  /* Efeito de Scanlines (Linhas de TV antiga) */
-  .monitor::after {
-    content: "";
-    position: absolute;
-    inset: 18px;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.35) 0px,
-      rgba(0, 0, 0, 0.35) 2px,
-      transparent 2px,
-      transparent 4px
-    );
-    pointer-events: none;
-    border-radius: 10px;
-  }
-  p { margin-top: 14px; font-size: 14px; letter-spacing: 1px; }
+  body { background: #070907; color: #2fa366; font-family: monospace; text-align: center; margin-top: 30px; }
+  canvas { border: 3px solid #9c420c; background: #050a05; box-shadow: 0 0 20px #7a3208; }
+  p { color: #c85a17; font-weight: bold; }
 </style>
 </head>
 <body>
 
-<div class="monitor">
-  <canvas id="c" width="720" height="260"></canvas>
-</div>
-<p>INSERT COIN // [ESPAÇO] PULAR  |  [TECLA A-Z] DISPARAR ARMA</p>
+<canvas id="c" width="720" height="250"></canvas>
+<p>[ESPAÇO] PULAR  |  [TECLA A-Z] DISPARAR ARMA</p>
 
 <script>
 const c = document.getElementById('c'), ctx = c.getContext('2d');
 
+// [Nome da Arma, Visual único do tiro, Cor (#c85a17 = laranja, #2fa366 = verde)]
 const ARMAS = {
-  A:"ARCO", B:"BOMBA", C:"CANHAO", D:"DARDO", E:"ESPADA", F:"FACA",
-  G:"GRANADA", H:"HELICE", I:"IMA", J:"JOELHO", K:"KATANA", L:"LANCA",
-  M:"MARTELO", N:"NAVALHA", O:"ONDA", P:"PEDRA", Q:"QUEIJO", R:"RAIO",
-  S:"SERRA", T:"TIJOLO", U:"URSO", V:"VASSOURA", W:"WALKIE", X:"XICARA",
-  Y:"YOYO", Z:"ZARABATANA"
+  A:["ARCO", ")-A->", 0],     B:["BOMBA", "(o)*", 0],     C:["CANHAO", "[===O", 0],
+  D:["DARDO", ">--D->", 1],   E:["ESPADA", "+===>", 1],   F:["FACA", "-==>", 1],
+  G:["GRANADA", "[#]'", 1],   H:["HELICE", "-x-H-x-", 0], I:["IMA", "[U]", 0],
+  J:["JOELHO", "_/J", 0],     K:["KATANA", "o====-", 1],  L:["LANCA", "----L>", 0],
+  M:["MARTELO", "--[M]", 0],  N:["NAVALHA", "/_N", 1],    O:["ONDA", ")))O", 1],
+  P:["PEDRA", "{P}", 0],      Q:["QUEIJO", "<|Q", 0],     R:["RAIO", "~/\\/R", 0],
+  S:["SERRA", "(*)S", 1],     T:["TIJOLO", "[::T]", 0],   U:["URSO", "c(U)o", 0],
+  V:["VASSOURA", "---V#", 0], W:["WALKIE", "|[W]", 1],    X:["XICARA", "c|X|", 0],
+  Y:["YOYO", "~(Y)", 0],      Z:["ZARABATANA", "==Z-.", 1]
 };
 
-let y = 185, vy = 0, chao = 185, pts = 0, fim = false, f = 0;
-let obs = [], itens = [], tiros = [], bolsa = [], feitas = new Set(), msg = "PRONTO PARA JOGAR...";
+let y = 180, vy = 0, chao = 180, pts = 0, fim = false, f = 0;
+let obs = [], itens = [], tiros = [], bolsa = [], feitas = new Set(), msg = "PRONTO";
 
 document.onkeydown = e => {
   let k = e.key.toUpperCase();
   if (e.code === 'Space') {
     e.preventDefault();
     if (fim || feitas.size === 26) location.reload();
-    if (y >= chao) vy = -11.5;
+    if (y >= chao) vy = -11;
   }
   let idx = bolsa.indexOf(k);
   if (!fim && ARMAS[k] && idx > -1) {
-    tiros.push({ x: 75, y: y + 12, txt: k });
-    msg = `> DISPAROU [${k}: ${ARMAS[k]}]`;
+    tiros.push({ x: 70, y: y + 15, k });
+    msg = `USOU ${k}: ${ARMAS[k][0]}`;
     bolsa.splice(idx, 1);
   }
 };
 
-// Desenha um Dino Pixel-Art simples estilo 8-bit
-function drawDino(x, y) {
-  ctx.fillStyle = "#33ff33";
-  ctx.fillRect(x + 12, y, 16, 12);      // Cabeça
-  ctx.fillRect(x + 4, y + 12, 18, 14);  // Corpo
-  ctx.fillRect(x, y + 16, 6, 6);        // Cauda
-  ctx.fillRect(x + 22, y + 14, 5, 3);   // Braço
-  // Pernas alternando animação
-  if (Math.floor(f / 6) % 2 === 0 || y < chao) {
-    ctx.fillRect(x + 6, y + 26, 4, 6);
-    ctx.fillRect(x + 15, y + 26, 4, 4);
-  } else {
-    ctx.fillRect(x + 6, y + 26, 4, 4);
-    ctx.fillRect(x + 15, y + 26, 4, 6);
-  }
-  ctx.fillStyle = "#021202";
-  ctx.fillRect(x + 22, y + 3, 3, 3);    // Olho
-}
-
 function loop() {
   f++; pts++;
-  ctx.clearRect(0, 0, 720, 260);
-  ctx.fillStyle = "#33ff33";
-  ctx.strokeStyle = "#33ff33";
-  ctx.shadowColor = "#33ff33";
-  ctx.shadowBlur = 6;
+  ctx.clearRect(0, 0, 720, 250);
 
-  // Física do Dino
+  // Física
   y += vy;
   if (y < chao) vy += 0.6; else { y = chao; vy = 0; }
 
   // Spawns
-  if (f % 85 === 0) obs.push({ x: 720, w: 18, h: Math.random() > 0.5 ? 34 : 24 });
+  if (f % 85 === 0) obs.push({ x: 720, h: Math.random() > 0.5 ? 34 : 22 });
   if (f % 115 === 0) {
-    let letras = Object.keys(ARMAS);
-    let L = letras[Math.floor(Math.random() * 26)];
-    itens.push({ x: 720, y: Math.random() > 0.5 ? 185 : 125, L });
+    let L = Object.keys(ARMAS)[Math.floor(Math.random() * 26)];
+    itens.push({ x: 720, y: Math.random() > 0.5 ? 180 : 120, L });
   }
 
-  // Chão pontilhado estilo anos 80
-  ctx.fillRect(0, 217, 720, 2);
-  for (let i = 0; i < 720; i += 30) {
-    ctx.fillRect((i - (f * 5) % 30 + 720) % 720, 224, 8, 2);
-  }
-
-  // Obstáculos (Cactos Pixelados)
+  // Chão e Cactos (Verde escuro)
+  ctx.fillStyle = "#227a4b";
+  ctx.fillRect(0, 210, 720, 2);
   obs.forEach((o, i) => {
     o.x -= 5.5;
-    ctx.fillRect(o.x + 5, 217 - o.h, 8, o.h);
-    ctx.fillRect(o.x, 217 - o.h + 8, 18, 5);
-    if (o.x < 68 && o.x + o.w > 44 && y + 30 > 217 - o.h) fim = true;
+    ctx.fillRect(o.x, 210 - o.h, 16, o.h);
+    if (o.x < 64 && o.x + 16 > 40 && y + 30 > 210 - o.h) fim = true;
     if (o.x < -20) obs.splice(i, 1);
   });
 
-  // Caixas de Letras
-  ctx.font = "bold 15px monospace";
+  // Itens Laranjas
   itens.forEach((it, i) => {
     it.x -= 5.5;
-    ctx.strokeRect(it.x, it.y, 24, 24);
-    ctx.fillText(it.L, it.x + 7, it.y + 17);
+    ctx.fillStyle = "#7a3208";
+    ctx.fillRect(it.x, it.y, 26, 26);
+    ctx.strokeStyle = "#c85a17";
+    ctx.strokeRect(it.x, it.y, 26, 26);
+    ctx.fillStyle = "#ff8533";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText(it.L, it.x + 8, it.y + 18);
 
-    if (it.x < 70 && it.x + 24 > 40 && y < it.y + 24 && y + 32 > it.y) {
+    if (it.x < 65 && it.x + 26 > 40 && y < it.y + 26 && y + 30 > it.y) {
       feitas.add(it.L);
-      if (bolsa.length < 8) bolsa.push(it.L);
-      msg = `> COLETOU [${it.L}: ${ARMAS[it.L]}]`;
+      if (bolsa.length < 7) bolsa.push(it.L);
+      msg = `PEGOU ${it.L}: ${ARMAS[it.L][0]}`;
       itens.splice(i, 1);
     }
   });
 
-  // Tiros ASCII
+  // Tiros com visuais únicos (ASCII + cor alternada)
+  ctx.font = "bold 16px monospace";
   tiros.forEach((t, i) => {
     t.x += 11;
-    ctx.fillText(`==[${t.txt}]>`, t.x, t.y);
+    let [nome, visual, cor] = ARMAS[t.k];
+    ctx.fillStyle = cor ? "#2fa366" : "#ff8533";
+    ctx.fillText(visual, t.x, t.y);
     obs.forEach((o, j) => {
-      if (t.x + 30 > o.x && t.x < o.x + o.w) {
+      if (t.x + 30 > o.x && t.x < o.x + 16) {
         obs.splice(j, 1); tiros.splice(i, 1); pts += 50;
       }
     });
   });
 
-  drawDino(40, y);
+  // Dino simples
+  ctx.fillStyle = "#2fa366";
+  ctx.fillRect(40, y, 24, 30);
+  ctx.fillStyle = "#050a05";
+  ctx.fillRect(56, y + 5, 4, 4);
 
-  // HUD Superior Retrô
+  // HUD + Barra de Progresso
   let prog = feitas.size;
   let barra = "[" + "█".repeat(prog) + "·".repeat(26 - prog) + "]";
-  ctx.font = "bold 14px monospace";
-  ctx.fillText(`ALFABETO ${barra} ${prog}/26 (FALTAM ${26 - prog})`, 16, 26);
-  ctx.fillText(`ARMAS: [${bolsa.join(" ")}]   SCORE: ${String(pts).padStart(5, '0')}`, 16, 48);
-  ctx.fillText(msg, 16, 70);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#2fa366";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText(`ALFABETO ${barra} ${prog}/26 (FALTAM ${26 - prog})`, 14, 24);
+  ctx.fillText(`BOLSA: [${bolsa.join(" ")}] | PTS: ${pts}`, 14, 45);
+  ctx.fillText(`> ${msg}`, 14, 66);
 
-  // Telas Finais
+  // Caixa de Destaque da Letra Atual (Canto Direito)
+  let atual = bolsa[bolsa.length - 1] || "-";
+  ctx.strokeStyle = "#c85a17";
+  ctx.strokeRect(565, 10, 140, 72);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#c85a17";
+  ctx.fillText("LETRA ATUAL", 635, 25);
+  ctx.fillStyle = "#ff8533";
+  ctx.font = "bold 30px monospace";
+  ctx.fillText(atual, 635, 55);
+  ctx.font = "bold 12px monospace";
+  ctx.fillStyle = "#2fa366";
+  ctx.fillText(atual !== "-" ? ARMAS[atual][0] : "---", 635, 74);
+
   if (prog === 26 || fim) {
-    ctx.fillStyle = "rgba(2, 18, 2, 0.85)";
-    ctx.fillRect(110, 95, 500, 85);
-    ctx.strokeRect(110, 95, 500, 85);
-    ctx.fillStyle = "#33ff33";
-    ctx.textAlign = "center";
-    ctx.fillText(prog === 26 ? "*** MISSAO CUMPRIDA: ALFABETO 26/26! ***" : "*** G A M E   O V E R ***", 360, 130);
-    ctx.fillText("PRESSIONE [ESPACO] PARA REINICIAR", 360, 158);
+    ctx.fillStyle = "#c85a17";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText(prog === 26 ? "ALFABETO COMPLETO! [ESPACO]" : "GAME OVER [ESPACO]", 360, 130);
     return;
   }
-
   requestAnimationFrame(loop);
 }
 loop();
 </script>
 </body>
 </html>
- 

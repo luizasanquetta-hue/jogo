@@ -20,6 +20,7 @@ const c = document.getElementById('c'), ctx = c.getContext('2d');
 const LARANJA = "#FF8C17";
 const VERDE = "#005417";
 const PRETO = "#000000";
+const BRANCO = "#FFFFFF";
 
 const ARMAS = {
   A:["ARCO", ")-A->", 0],     B:["BOMBA", "(o)*", 0],     C:["CANHAO", "[===O", 0],
@@ -46,13 +47,28 @@ document.onkeydown = e => {
   let idx = bolsa.indexOf(k);
   if (!fim && ARMAS[k] && idx > -1) {
     tiros.push({ x: 72, y: y + 18, k });
-    msg = `USOU ${k}: ${ARMAS[k][0]}`;
+    msg = `USOU ${k}: ${ARMAS[k]}`;
     bolsa.splice(idx, 1);
   }
 };
 
+// Gato totalmente preto com contorno branco e bigodes/olhos pretos
 function drawGato(x, y) {
-  ctx.fillStyle = VERDE;
+  // Contorno externo BRANCO (#FFFFFF)
+  ctx.fillStyle = BRANCO;
+  ctx.fillRect(x + 5, y - 1, 6, 6);
+  ctx.fillRect(x + 17, y - 1, 6, 6);
+  ctx.fillRect(x + 4, y + 4, 20, 14);
+  ctx.fillRect(x + 3, y + 16, 19, 12);
+  ctx.fillRect(x - 1, y + 9, 6, 12);
+  ctx.fillRect(x + 5, y + 26, 6, 6);
+  ctx.fillRect(x + 14, y + 26, 6, 6);
+  // Base branca dos bigodes para dar contorno
+  ctx.fillRect(x + 23, y + 11, 5, 3);
+  ctx.fillRect(x + 23, y + 14, 5, 3);
+
+  // Corpo totalmente PRETO (#000000)
+  ctx.fillStyle = PRETO;
   ctx.fillRect(x + 6, y, 4, 5);
   ctx.fillRect(x + 18, y, 4, 5);
   ctx.fillRect(x + 5, y + 5, 18, 12);
@@ -61,21 +77,22 @@ function drawGato(x, y) {
   ctx.fillRect(x + 6, y + 27, 4, 4);
   ctx.fillRect(x + 15, y + 27, 4, 4);
 
-  ctx.fillStyle = LARANJA;
+  // Olhos e Bigodes PRETOS (#000000)
   ctx.fillRect(x + 10, y + 9, 3, 3);
   ctx.fillRect(x + 17, y + 9, 3, 3);
-  ctx.fillRect(x + 14, y + 13, 2, 2);
+  ctx.fillRect(x + 23, y + 12, 4, 1);
+  ctx.fillRect(x + 23, y + 15, 4, 1);
 }
 
 function loop() {
   f++; pts++;
-  if (f % 400 === 0 && vel < 10.5) vel += 0.35; // Acelera aos poucos
+  if (f % 400 === 0 && vel < 10.5) vel += 0.35;
   ctx.clearRect(0, 0, 720, 250);
 
   y += vy;
   if (y < chao) vy += 0.65; else { y = chao; vy = 0; }
 
-  // Obstáculos (mais frequentes e com variação aérea/chão)
+  // Obstáculos
   let intervaloObs = Math.max(52, Math.floor(75 - vel * 2));
   if (f % intervaloObs === 0) {
     let aereo = pts > 250 && Math.random() > 0.65;
@@ -119,7 +136,7 @@ function loop() {
     if (it.x < 65 && it.x + 26 > 40 && y < it.y + 26 && y + 31 > it.y) {
       feitas.add(it.L);
       if (bolsa.length < 7) bolsa.push(it.L);
-      msg = `PEGOU ${it.L}: ${ARMAS[it.L][0]}`;
+      msg = `PEGOU ${it.L}: ${ARMAS[it.L]}`;
       itens.splice(i, 1);
     }
   });
@@ -166,7 +183,7 @@ function loop() {
   ctx.font = "bold 30px monospace";
   ctx.fillText(atual, 635, 55);
   ctx.font = "bold 12px monospace";
-  ctx.fillText(atual !== "-" ? ARMAS[atual][0] : "---", 635, 74);
+  ctx.fillText(atual !== "-" ? ARMAS[atual] : "---", 635, 74);
 
   if (prog === 26 || fim) {
     ctx.fillStyle = PRETO;
